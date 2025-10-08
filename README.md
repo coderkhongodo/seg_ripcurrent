@@ -1,358 +1,460 @@
-# YOLOv8 Segmentation for Rip Current Detection 🌊
+# YOLOv8 Segmentation for Rip Current Detection
 
 **Task Description:** Rip current detection using segmentation algorithm
 
 This project implements a YOLOv8 instance segmentation model to detect and segment rip currents in beach/ocean images. Rip currents are dangerous water currents that can pose serious safety risks to swimmers. This AI-powered detection system can help improve beach safety by automatically identifying these hazardous conditions.
 
-## 📋 Table of Contents
+## IMPORTANT: Label Format Issue Fixed
 
-- [Project Overview](#project-overview)
-- [Dataset Structure](#dataset-structure)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Training Details](#training-details)
-- [Results](#results)
-- [Model Inference](#model-inference)
+**The original dataset had mixed label formats (bounding boxes + polygons). This has been fixed!**
+
+- **Solution:** Run `fix_labels.py` to convert all labels to proper YOLOv8 segmentation format
+- **Status:** All 2,466 label files have been corrected
+- **Backup:** Original labels saved in `data/labels_backup/`
+
+## Training Results
+
+**Model:** YOLOv8n-seg (Best Epoch: 154)
+
+```
+Mask Segmentation Metrics:
+  mAP50-95:  47.15%
+  mAP50:     91.99%
+  Precision: 88.69%
+  Recall:    86.42%
+  Speed:     ~2ms (Real-time)
+```
+
+**Best Model:** `runs/segment/rip_current_detection2/weights/best.pt`
+
+## Mục Lục
+
+- [Tổng Quan Dự Án](#tổng-quan-dự-án)
+- [Cài Đặt](#cài-đặt)
+- [Sử Dụng Model](#sử-dụng-model)
+- [Training Model](#training-model)
+- [Thay Đổi Model](#thay-đổi-model)
+- [Cấu Trúc Dataset](#cấu-trúc-dataset)
 - [Troubleshooting](#troubleshooting)
 
-## 🎯 Project Overview
+## Tổng Quan Dự Án
 
-### What are Rip Currents?
+### Rip Current (Vùng Biển Xa Bờ) là gì?
 
-Rip currents are powerful, narrow channels of fast-moving water that flow away from the shore. They are a leading cause of beach rescues and can be difficult to spot with the naked eye. This project uses computer vision to automatically detect these dangerous currents.
+Rip current là dòng nước mạnh, hẹp chảy ra xa bờ biển. Chúng là nguyên nhân chính gây đuối nước và rất khó phát hiện bằng mắt thường. Dự án này sử dụng AI để tự động phát hiện các dòng nước nguy hiểm này.
 
-### Model Architecture
+### Kiến Trúc Model
 
 - **Framework:** YOLOv8 (Ultralytics)
-- **Task:** Instance Segmentation
-- **Input:** RGB images of beach/ocean scenes
-- **Output:** Segmentation masks highlighting rip current regions
+- **Task:** Instance Segmentation (Phân đoạn thực thể)
+- **Input:** Ảnh RGB của bãi biển/đại dương
+- **Output:** Mask phân đoạn vùng rip current
 
-## 📁 Dataset Structure
+### Ứng Dụng Thực Tế
 
-### Original Data Structure
-```
-data/
-├── images/
-│   ├── rip-001.jpg      # Images WITH rip currents (2,466 images)
-│   ├── rip-002.jpg
-│   ├── ...
-│   ├── img_1.jpg        # Images WITHOUT rip currents (1,307 images)
-│   ├── img_2.jpg
-│   └── ...
-└── labels/
-    ├── rip-001.txt      # Polygon annotations for rip current images
-    ├── rip-002.txt
-    └── ...
-```
+- Hệ thống cảnh báo tự động tại bãi biển
+- Hỗ trợ nhân viên cứu hộ phát hiện nguy hiểm
+- Ứng dụng mobile cảnh báo cho người bơi
+- Nghiên cứu khoa học về rip currents
 
-### Dataset Statistics
-- **Total Images:** 3,773
-- **Images with Rip Currents:** 2,466 (65.4%)
-- **Images without Rip Currents:** 1,307 (34.6%)
-- **Annotation Format:** YOLOv8 segmentation format (normalized polygon coordinates)
+## Cài Đặt
 
-### YOLOv8 Dataset Structure (After Splitting)
-```
-dataset/
-├── images/
-│   ├── train/           # 80% of data (3,018 images)
-│   ├── val/             # 10% of data (377 images)
-│   └── test/            # 10% of data (378 images)
-└── labels/
-    ├── train/           # Corresponding label files
-    ├── val/
-    └── test/
-```
+### Yêu Cầu Hệ Thống
+- Python 3.8 trở lên
+- CUDA-capable GPU (khuyến nghị, không bắt buộc)
+- 8GB+ RAM (16GB+ khuyến nghị)
 
-## 🚀 Installation
-
-### Prerequisites
-- Python 3.8 or higher
-- CUDA-capable GPU (recommended for training)
-- 8GB+ RAM (16GB+ recommended)
-
-### Step 1: Clone or Download the Project
+### Bước 1: Clone hoặc Download Project
 ```bash
-cd detect_rip
+cd seg_ripcurrent
 ```
 
-### Step 2: Create Virtual Environment (Recommended)
-```bash
-# Windows
-python -m venv venv
-venv\Scripts\activate
-
-# Linux/Mac
-python -m venv venv
-source venv/bin/activate
-```
-
-### Step 3: Install Dependencies
+### Bước 2: Cài Đặt Dependencies
 ```bash
 pip install -r requirements.txt
 ```
 
-## 📊 Usage
+### Bước 3: Kiểm Tra Cài Đặt
+```bash
+python -c "import ultralytics; print(ultralytics.__version__)"
+python -c "import torch; print(f'PyTorch: {torch.__version__}, CUDA: {torch.cuda.is_available()}')"
+```
 
-### Step 1: Split the Dataset
+---
 
-Run the dataset splitting script to create train/val/test splits with stratified sampling:
+## Sử Dụng Model
+
+### Quick Start - Inference
+
+Model đã được train sẵn và sẵn sàng sử dụng!
+
+**Model location:** `runs/segment/rip_current_detection2/weights/best.pt`
+
+#### 1. Inference trên ảnh đơn
+
+```python
+from ultralytics import YOLO
+
+# Load model đã train
+model = YOLO('runs/segment/rip_current_detection2/weights/best.pt')
+
+# Chạy inference
+results = model('path/to/image.jpg')
+
+# Hiển thị kết quả
+results[0].show()
+
+# Lưu kết quả
+results[0].save('output.jpg')
+
+# Lấy thông tin chi tiết
+for result in results:
+    boxes = result.boxes      # Bounding boxes
+    masks = result.masks      # Segmentation masks
+    probs = result.probs      # Class probabilities
+```
+
+#### 2. Inference trên nhiều ảnh
+
+```python
+# Inference trên thư mục
+results = model('dataset/images/test/')
+
+# Hoặc dùng script có sẵn
+```
+
+```bash
+python inference.py --source dataset/images/test --output test_results
+```
+
+#### 3. Inference trên video
+
+```python
+from ultralytics import YOLO
+
+model = YOLO('runs/segment/rip_current_detection2/weights/best.pt')
+
+# Process video
+results = model('video.mp4', stream=True)
+
+for result in results:
+    result.show()  # Hiển thị từng frame
+```
+
+#### 4. Evaluate trên test set
+
+```bash
+python evaluate_model.py
+```
+
+Kết quả sẽ được lưu trong thư mục `test_predictions/`
+
+**Đường dẫn đầy đủ:** `/root/seg_ripcurrent/test_predictions/`
+
+---
+
+## Training Model
+
+### Lưu Ý Quan Trọng
+
+Dataset gốc có vấn đề về label format (đã được sửa). Nếu bạn có dataset mới hoặc muốn train lại:
+
+### Bước 1: Sửa Labels (Nếu Cần)
+
+```bash
+# Chỉ chạy nếu labels chưa được sửa
+python fix_labels.py
+```
+
+Script này sẽ:
+- Xóa bounding box annotations
+- Giữ lại polygon annotations
+- Chuyển tất cả class ID về 0
+- Tạo backup tự động
+
+### Bước 2: Split Dataset
 
 ```bash
 python split_dataset.py
 ```
 
-**What this does:**
-- Creates YOLOv8-compatible directory structure
-- Splits data into 80% train, 10% validation, 10% test
-- Maintains class balance across all splits (stratified split)
-- Creates empty label files for negative samples (images without rip currents)
-
-**Expected Output:**
+Tạo cấu trúc:
 ```
-======================================================================
-YOLOv8 Segmentation Dataset Splitter - Rip Current Detection
-======================================================================
-
-[Step 1/4] Creating directory structure...
-✓ Created directory structure at: dataset
-
-[Step 2/4] Analyzing dataset...
-
-📊 Dataset Statistics:
-   Total images: 3773
-   Images WITH rip currents: 2466
-   Images WITHOUT rip currents: 1307
-   Class balance: 65.4% positive
-
-[Step 3/4] Performing stratified split...
-
-📈 Split Statistics:
-   TRAIN: 3018 images (1973 with rip, 1045 without) - 65.4% positive
-   VAL  :  377 images ( 246 with rip,  131 without) - 65.3% positive
-   TEST :  378 images ( 247 with rip,  131 without) - 65.3% positive
-
-[Step 4/4] Copying files...
-   Processing train split...
-   Processing val split...
-   Processing test split...
-✓ All files copied successfully!
-
-======================================================================
-✅ Dataset splitting completed successfully!
-======================================================================
+dataset/
+├── images/
+│   ├── train/    # 80% (3,017 ảnh)
+│   ├── val/      # 10% (378 ảnh)
+│   └── test/     # 10% (378 ảnh)
+└── labels/
+    ├── train/
+    ├── val/
+    └── test/
 ```
 
-### Step 2: Train the Model
-
-Run the training script:
+### Bước 3: Train Model
 
 ```bash
 python train.py
 ```
 
-**Training Configuration:**
-- **Model:** YOLOv8n-seg (nano - fastest, good for testing)
-- **Epochs:** 100
-- **Image Size:** 640x640
-- **Batch Size:** 16 (adjust based on GPU memory)
-- **Optimizer:** Auto (AdamW)
-- **Learning Rate:** 0.01
+**Cấu hình mặc định:**
+- Model: YOLOv8n-seg (nano - nhanh nhất)
+- Epochs: 300
+- Batch size: 16
+- Image size: 640x640
+- Early stopping: 50 epochs
 
-**To modify training parameters**, edit the `main()` function in `train.py`:
-
-```python
-model = train_rip_current_model(
-    model_size='s',      # Change to 's', 'm', 'l', or 'x' for larger models
-    epochs=150,          # Increase for more training
-    batch_size=8,        # Reduce if GPU memory error
-    imgsz=640,          # Increase to 1280 for higher resolution
-)
-```
-
-### Step 3: Monitor Training
-
-Training progress will be displayed in the console. Key metrics include:
-- **Box Loss:** Bounding box regression loss
-- **Seg Loss:** Segmentation mask loss
-- **mAP50:** Mean Average Precision at IoU=0.50
-- **mAP50-95:** Mean Average Precision at IoU=0.50:0.95
-
-Training artifacts are saved in:
+**Kết quả sẽ được lưu trong:**
 ```
 runs/segment/rip_current_detection/
 ├── weights/
-│   ├── best.pt          # Best model weights
-│   └── last.pt          # Last epoch weights
+│   ├── best.pt          # Model tốt nhất
+│   └── last.pt          # Epoch cuối
 ├── results.png          # Training curves
 ├── confusion_matrix.png # Confusion matrix
-├── val_batch*_pred.jpg  # Validation predictions
-└── args.yaml           # Training arguments
+└── val_batch*_pred.jpg  # Validation predictions
 ```
-
-## 🎓 Training Details
-
-### Model Sizes
-
-| Model | Size | Speed | mAP | Parameters |
-|-------|------|-------|-----|------------|
-| YOLOv8n-seg | Nano | Fastest | Good | 3.4M |
-| YOLOv8s-seg | Small | Fast | Better | 11.8M |
-| YOLOv8m-seg | Medium | Moderate | Great | 27.3M |
-| YOLOv8l-seg | Large | Slow | Excellent | 46.0M |
-| YOLOv8x-seg | XLarge | Slowest | Best | 71.8M |
-
-### Data Augmentation
-
-The training script includes various augmentation techniques:
-- HSV color space augmentation
-- Random horizontal flipping
-- Translation and scaling
-- Mosaic augmentation
-
-### Early Stopping
-
-Training includes early stopping with patience=50 epochs. If validation performance doesn't improve for 50 consecutive epochs, training stops automatically.
-
-## 📈 Results
-
-After training, review the results:
-
-1. **Training Curves** (`results.png`):
-   - Loss curves (box, seg, cls)
-   - Precision, Recall, mAP curves
-   - Learning rate schedule
-
-2. **Validation Predictions** (`val_batch*_pred.jpg`):
-   - Visual inspection of model predictions
-   - Ground truth vs. predictions
-
-3. **Confusion Matrix** (`confusion_matrix.png`):
-   - Classification performance breakdown
-
-## 🔮 Model Inference
-
-### Using the Trained Model
-
-```python
-from ultralytics import YOLO
-from PIL import Image
-
-# Load the trained model
-model = YOLO('runs/segment/rip_current_detection/weights/best.pt')
-
-# Run inference on a single image
-results = model('path/to/test_image.jpg')
-
-# Display results
-results[0].show()
-
-# Save results
-results[0].save('output.jpg')
-
-# Access segmentation masks
-masks = results[0].masks.data  # Segmentation masks
-boxes = results[0].boxes.data  # Bounding boxes
-```
-
-### Batch Inference
-
-```python
-# Run inference on multiple images
-results = model(['image1.jpg', 'image2.jpg', 'image3.jpg'])
-
-# Process results
-for i, result in enumerate(results):
-    result.save(f'output_{i}.jpg')
-```
-
-### Export Model
-
-Export to different formats for deployment:
-
-```python
-# Export to ONNX
-model.export(format='onnx')
-
-# Export to TensorRT (requires TensorRT)
-model.export(format='engine')
-
-# Export to CoreML (for iOS)
-model.export(format='coreml')
-```
-
-## 🛠️ Troubleshooting
-
-### Common Issues
-
-**1. GPU Out of Memory Error**
-```
-Solution: Reduce batch size in train.py
-batch_size=8  # or even smaller (4, 2)
-```
-
-**2. CUDA Not Available**
-```
-Solution: Training will use CPU (slower). To use GPU:
-- Install CUDA toolkit
-- Install PyTorch with CUDA support:
-  pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-```
-
-**3. Dataset Not Found Error**
-```
-Solution: Ensure you've run split_dataset.py first
-python split_dataset.py
-```
-
-**4. Import Error: No module named 'ultralytics'**
-```
-Solution: Install requirements
-pip install -r requirements.txt
-```
-
-## 📚 Additional Resources
-
-- [YOLOv8 Documentation](https://docs.ultralytics.com/)
-- [YOLOv8 Segmentation Guide](https://docs.ultralytics.com/tasks/segment/)
-- [Ultralytics GitHub](https://github.com/ultralytics/ultralytics)
-
-## 📝 Label Format
-
-YOLOv8 segmentation labels use normalized polygon coordinates:
-
-```
-<class_id> <x1> <y1> <x2> <y2> <x3> <y3> ... <xn> <yn>
-```
-
-Where:
-- `class_id`: 0 for rip_current
-- `x, y`: Normalized coordinates (0-1) of polygon vertices
-- Minimum 3 points required per polygon
-
-Example:
-```
-0 0.681 0.485 0.670 0.487 0.676 0.487 0.665 0.490
-```
-
-## 🤝 Contributing
-
-Feel free to improve this project by:
-- Adding more training data
-- Experimenting with different model sizes
-- Tuning hyperparameters
-- Implementing post-processing techniques
-
-## 📄 License
-
-This project uses the Ultralytics YOLOv8 framework, which is licensed under AGPL-3.0.
-
-## ⚠️ Disclaimer
-
-This model is for research and educational purposes. While it can assist in identifying rip currents, it should not be the sole method for beach safety decisions. Always follow official beach safety guidelines and warnings.
 
 ---
 
-**Happy Training! 🚀**
+## Thay Đổi Model
 
+### Cách Thay Đổi Model Size
+
+Mở file `train.py` và tìm dòng **256**:
+
+```python
+# File: train.py
+# Dòng 256-272
+
+def main():
+    """
+    Main function to execute training with default parameters.
+    """
+
+    # Training configuration
+    # Adjust these parameters based on your hardware and requirements
+    model = train_rip_current_model(
+        model_size='n',              # THAY ĐỔI TẠI ĐÂY
+        epochs=100,                  # Số epochs
+        imgsz=640,                   # Kích thước ảnh
+        batch_size=16,               # Batch size
+        data_config='data.yaml',     # Dataset config
+        project='runs/segment',      # Thư mục lưu kết quả
+        name='rip_current_detection', # Tên experiment
+        pretrained=True,             # Dùng pretrained weights
+        device=None,                 # Auto-detect GPU/CPU
+        patience=50,                 # Early stopping patience
+        save_period=10,              # Lưu checkpoint mỗi 10 epochs
+        workers=8,                   # Số workers
+        optimizer='auto',            # Optimizer
+        lr0=0.01,                    # Learning rate
+        verbose=True                 # In chi tiết
+    )
+
+    return model
+```
+
+### Các Tùy Chọn Model Size
+
+| Parameter | Model | Params | Speed | Accuracy | Khuyến Nghị |
+|-----------|-------|--------|-------|----------|-------------|
+| `'n'` | YOLOv8n-seg | 3.4M | Fastest | Good | Testing, Real-time |
+| `'s'` | YOLOv8s-seg | 11.8M | Fast | Better | **Khuyến nghị** |
+| `'m'` | YOLOv8m-seg | 27.3M | Moderate | Great | High accuracy |
+| `'l'` | YOLOv8l-seg | 46.0M | Slow | Excellent | Best accuracy |
+| `'x'` | YOLOv8x-seg | 71.8M | Slowest | Best | Maximum accuracy |
+
+### Ví Dụ Cấu Hình
+
+#### Cấu hình 1: Model Nhỏ, Nhanh (Hiện tại)
+```python
+model = train_rip_current_model(
+    model_size='n',      # Nano - nhanh nhất
+    epochs=300,
+    batch_size=16,
+    imgsz=640,
+)
+```
+
+#### Cấu hình 2: Cân Bằng (Khuyến nghị)
+```python
+model = train_rip_current_model(
+    model_size='s',      # Small - cân bằng tốt
+    epochs=300,
+    batch_size=16,       # Giảm xuống 8 nếu GPU out of memory
+    imgsz=640,
+)
+```
+
+#### Cấu hình 3: Độ Chính Xác Cao
+```python
+model = train_rip_current_model(
+    model_size='m',      # Medium - accuracy cao
+    epochs=300,
+    batch_size=8,        # Giảm batch size
+    imgsz=1280,          # Tăng resolution
+)
+```
+
+#### Cấu hình 4: Maximum Accuracy
+```python
+model = train_rip_current_model(
+    model_size='l',      # Large - accuracy tối đa
+    epochs=500,          # Train lâu hơn
+    batch_size=4,        # Batch size nhỏ
+    imgsz=1280,          # Resolution cao
+)
+```
+
+### Các Tham Số Khác
+
+#### Thay đổi Epochs
+```python
+epochs=300,          # Mặc định
+epochs=500,          # Train lâu hơn
+epochs=100,          # Train nhanh (testing)
+```
+
+#### Thay đổi Batch Size
+```python
+batch_size=16,       # Mặc định (cần ~8GB GPU)
+batch_size=8,        # Nếu GPU out of memory
+batch_size=4,        # GPU nhỏ (<6GB)
+batch_size=32,       # GPU lớn (>16GB)
+```
+
+#### Thay đổi Image Size
+```python
+imgsz=640,           # Mặc định - nhanh
+imgsz=1280,          # Độ phân giải cao - chậm hơn
+imgsz=320,           # Nhanh nhất - accuracy thấp
+```
+
+#### Thay đổi Learning Rate
+```python
+lr0=0.01,            # Mặc định
+lr0=0.001,           # Learning rate thấp (stable)
+lr0=0.1,             # Learning rate cao (risky)
+```
+
+### Khi Nào Dùng Model Nào?
+
+| Tình Huống | Model Size | Lý Do |
+|------------|------------|-------|
+| Testing, thử nghiệm | `'n'` | Nhanh, ít tài nguyên |
+| Production, real-time | `'s'` | Cân bằng tốt |
+| Accuracy quan trọng | `'m'` hoặc `'l'` | Độ chính xác cao |
+| Research, offline | `'l'` hoặc `'x'` | Accuracy tối đa |
+| GPU nhỏ (<6GB) | `'n'` hoặc `'s'` | Ít memory |
+| GPU lớn (>16GB) | `'m'`, `'l'`, `'x'` | Tận dụng GPU |
+
+### So Sánh Kết Quả Dự Kiến
+
+| Model | mAP50-95 | mAP50 | Training Time | Inference Speed |
+|-------|----------|-------|---------------|-----------------|
+| YOLOv8n-seg | 47% | 92% | ~1h | ~2ms |
+| YOLOv8s-seg | 52% | 94% | ~2h | ~3ms |
+| YOLOv8m-seg | 57% | 95% | ~4h | ~5ms |
+| YOLOv8l-seg | 60% | 96% | ~6h | ~8ms |
+
+*Thời gian training trên RTX 3090, 300 epochs*
+
+---
+
+## Cấu Trúc Dataset
+
+### Dataset Gốc
+```
+data/
+├── images/              # 3,773 ảnh
+│   ├── rip-*.jpg       # 2,466 ảnh CÓ rip currents
+│   └── img_*.jpg       # 1,307 ảnh KHÔNG CÓ rip currents
+├── labels/             # 2,466 labels (đã sửa)
+│   └── rip-*.txt       # Polygon annotations
+└── labels_backup/      # Backup labels gốc
+```
+
+### Dataset Sau Khi Split
+```
+dataset/
+├── images/
+│   ├── train/          # 3,017 ảnh (80%)
+│   ├── val/            # 378 ảnh (10%)
+│   └── test/           # 378 ảnh (10%)
+└── labels/
+    ├── train/
+    ├── val/
+    └── test/
+```
+
+### Thống Kê Dataset
+- **Tổng số ảnh:** 3,773
+- **Ảnh có rip currents:** 2,466 (65.4%)
+- **Ảnh không có rip currents:** 1,307 (34.6%)
+- **Số instances:** 2,577 rip current instances
+- **Định dạng:** YOLOv8 segmentation (polygon)
+
+---
+
+## Troubleshooting
+
+### Lỗi: "no labels found in segment set"
+
+**Nguyên nhân:** Labels chưa được sửa đúng format
+
+**Giải pháp:**
+```bash
+python fix_labels.py
+```
+
+### Lỗi: "Dataset not found"
+
+**Nguyên nhân:** Dataset chưa được split
+
+**Giải pháp:**
+```bash
+python split_dataset.py
+```
+
+### Lỗi: "CUDA out of memory"
+
+**Nguyên nhân:** GPU không đủ memory
+
+**Giải pháp:** Giảm batch size trong `train.py`:
+```python
+batch_size=8,  # hoặc 4, 2
+```
+
+### Lỗi: "Model not found"
+
+**Nguyên nhân:** Chưa train model
+
+**Giải pháp:**
+```bash
+python train.py
+```
+
+### Warning: "No GPU detected"
+
+**Nguyên nhân:** CUDA chưa được cài đặt
+
+**Giải pháp:**
+```bash
+# Cài PyTorch với CUDA
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
+```
+
+### Không tìm thấy ảnh kết quả
+
+**Vị trí ảnh inference:**
+```
+/root/seg_ripcurrent/test_predictions/
+```
+
+**Hoặc:**
+```
+runs/segment/rip_current_detection2/
+```
+
+---

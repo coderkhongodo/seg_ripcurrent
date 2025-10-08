@@ -78,7 +78,7 @@ def check_gpu_availability():
 
 def train_rip_current_model(
     model_size='n',
-    epochs=100,
+    epochs=300,
     imgsz=640,
     batch_size=16,
     data_config='data.yaml',
@@ -216,8 +216,12 @@ def train_rip_current_model(
         print(f"  - Results directory: {model.trainer.save_dir}")
         
         print("\n📈 Performance Metrics:")
-        print(f"  - Best epoch: {model.trainer.best_epoch}")
-        print(f"  - Best fitness: {model.trainer.best_fitness:.4f}")
+        # Note: best_epoch attribute may not exist in all YOLOv8 versions
+        if hasattr(model.trainer, 'best_epoch'):
+            print(f"  - Best epoch: {model.trainer.best_epoch}")
+        if hasattr(model.trainer, 'best_fitness'):
+            print(f"  - Best fitness: {model.trainer.best_fitness:.4f}")
+        print(f"  - Total epochs trained: {model.trainer.epoch + 1}")
         
         print("\n📁 Generated Files:")
         print(f"  - Training plots: {model.trainer.save_dir}/results.png")
@@ -255,7 +259,7 @@ def main():
     # Adjust these parameters based on your hardware and requirements
     model = train_rip_current_model(
         model_size='n',              # Options: 'n', 's', 'm', 'l', 'x'
-        epochs=100,                  # Number of training epochs
+        epochs=300,                  # Number of training epochs
         imgsz=640,                   # Input image size (640x640)
         batch_size=16,               # Batch size (reduce if GPU memory error)
         data_config='data.yaml',     # Dataset configuration file
