@@ -1,0 +1,26 @@
+# YOLOv8 Segmentation - Rip Current Detection
+# Required Python packages
+
+# Core dependencies
+ultralytics>=8.0.0        # YOLOv8 framework
+torch>=2.0.0              # PyTorch deep learning framework
+torchvision>=0.15.0       # PyTorch vision utilities
+
+# Data processing
+numpy>=1.23.0             # Numerical computing
+opencv-python>=4.8.0      # Computer vision library
+Pillow>=9.5.0             # Image processing
+scikit-learn>=1.3.0       # Machine learning utilities (for train/test split)
+
+# Configuration and utilities
+PyYAML>=6.0               # YAML file parsing
+tqdm>=4.65.0              # Progress bars
+matplotlib>=3.7.0         # Plotting and visualization
+seaborn>=0.12.0           # Statistical visualization
+pandas>=2.0.0             # Data manipulation
+
+# Optional but recommended
+# tensorboard>=2.13.0     # Training visualization (optional)
+# onnx>=1.14.0            # Model export to ONNX format (optional)
+# onnxruntime>=1.15.0     # ONNX runtime for inference (optional)
+

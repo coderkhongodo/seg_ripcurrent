@@ -1,0 +1,30 @@
+# YOLOv8 Segmentation Dataset Configuration
+# Rip Current Detection Project
+# ==========================================
+
+# Dataset root directory (relative to this YAML file)
+path: dataset
+
+# Training, validation, and test image directories (relative to 'path')
+train: images/train  # Training images
+val: images/val      # Validation images
+test: images/test    # Test images (optional)
+
+# Number of classes
+nc: 1
+
+# Class names
+# Class 0: Rip current (the object we want to detect and segment)
+names:
+  0: rip_current
+
+# Dataset information
+# -------------------
+# This dataset contains beach/ocean images for detecting rip currents
+# - Images WITH rip currents: labeled with polygon segmentation masks
+# - Images WITHOUT rip currents: empty label files (negative samples)
+# 
+# Label format: YOLOv8 segmentation format
+# Each line in label file: <class_id> <x1> <y1> <x2> <y2> ... <xn> <yn>
+# where coordinates are normalized (0-1) polygon points
+
